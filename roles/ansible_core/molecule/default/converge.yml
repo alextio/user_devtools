@@ -4,4 +4,4 @@
   become: true
   become_user: tester
   roles:
-    - role: ansible_core
+    - role: alextio.user_devtools.ansible_core

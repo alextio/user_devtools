@@ -1,7 +1,7 @@
 ---
 - name: Install uv
   ansible.builtin.import_role:
-    name: release_install
+    name: alextio.user_devtools.release_install
   vars:
     release_install_name: uv
     release_install_version: "{{ uv_version }}"

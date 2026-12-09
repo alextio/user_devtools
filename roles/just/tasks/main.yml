@@ -1,7 +1,7 @@
 ---
 - name: Install just
   ansible.builtin.import_role:
-    name: release_install
+    name: alextio.user_devtools.release_install
   vars:
     release_install_name: just
     release_install_version: "{{ just_version }}"

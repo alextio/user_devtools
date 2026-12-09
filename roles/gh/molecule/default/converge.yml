@@ -4,6 +4,6 @@
   become: true
   become_user: tester
   roles:
-    - role: gh
+    - role: alextio.user_devtools.gh
       vars:
         gh_extensions: []

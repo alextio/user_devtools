@@ -1,7 +1,7 @@
 ---
 - name: Install bws
   ansible.builtin.import_role:
-    name: release_install
+    name: alextio.user_devtools.release_install
   vars:
     release_install_name: bws
     release_install_version: "{{ bws_version }}"

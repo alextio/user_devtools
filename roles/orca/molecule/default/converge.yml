@@ -4,6 +4,6 @@
   become: true
   become_user: tester
   roles:
-    - role: orca
+    - role: alextio.user_devtools.orca
       vars:
         orca_service: true

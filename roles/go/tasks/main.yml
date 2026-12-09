@@ -1,7 +1,7 @@
 ---
 - name: Install go
   ansible.builtin.import_role:
-    name: release_install
+    name: alextio.user_devtools.release_install
   vars:
     release_install_name: go
     release_install_version: "{{ go_version }}"

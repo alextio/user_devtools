@@ -4,7 +4,7 @@
   become: true
   become_user: tester
   roles:
-    - role: t3code
+    - role: alextio.user_devtools.t3code
       vars:
         t3code_service: true
         t3code_pair: false

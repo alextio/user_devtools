@@ -4,4 +4,4 @@
   become: true
   become_user: tester
   roles:
-    - role: argocd_cli
+    - role: alextio.user_devtools.argocd_cli

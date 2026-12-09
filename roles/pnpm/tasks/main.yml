@@ -3,7 +3,7 @@
 # at runtime, so the command is a link into the version folder.
 - name: Install pnpm
   ansible.builtin.import_role:
-    name: release_install
+    name: alextio.user_devtools.release_install
   vars:
     release_install_name: pnpm
     release_install_version: "{{ pnpm_version }}"
