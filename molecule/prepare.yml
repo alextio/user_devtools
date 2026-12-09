@@ -1,7 +1,8 @@
 ---
 # Makes the test container look like one of the hosts: a normal user with
-# lingering (so its systemd user services run) and the shell role's rc
-# files (so verify can check the PATH rule with `bash -ic`).
+# lingering (so its systemd user services run) and the .bashrc that
+# README.md's "Shell setup" asks for (so verify can check the PATH rule
+# with `bash -ic`).
 - name: Prepare the test host
   hosts: all
   tasks:
@@ -26,9 +27,16 @@
         path: /run/user/1000/bus
         timeout: 60
 
-- name: Set up the test user's shell
+- name: Set up the test user's shell (the contract in README.md)
   hosts: all
   become: true
   become_user: tester
-  roles:
-    - role: shell
+  tasks:
+    - name: Write a minimal .bashrc
+      ansible.builtin.copy:
+        dest: /home/tester/.bashrc
+        mode: "0644"
+        content: |
+          [ -f /usr/share/bash-completion/bash_completion ] && . /usr/share/bash-completion/bash_completion
+          export PATH="$HOME/.local/bin:$PATH"
+          for f in ~/.config/shell.d/*.sh; do [ -r "$f" ] && . "$f"; done; unset f
