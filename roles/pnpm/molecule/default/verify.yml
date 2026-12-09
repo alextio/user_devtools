@@ -1,0 +1,27 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  become_user: tester
+  gather_facts: false
+  tasks:
+    # As the user logs in: the PATH rule.
+    - name: Check pnpm is on PATH in an interactive shell
+      ansible.builtin.command: bash -ic 'command -v pnpm'
+      changed_when: false
+
+    - name: Check pnpm's global folder is on PATH
+      ansible.builtin.command: bash -ic 'case ":$PATH:" in *":$PNPM_HOME/bin:"*) ;; *) exit 1 ;; esac'
+      args:
+        # Leave $PATH and $PNPM_HOME for bash, not the module's environment.
+        expand_argument_vars: false
+      changed_when: false
+
+    # A test step, so it lives here: idempotence doesn't rerun verify.
+    - name: Install a global package
+      ansible.builtin.command: bash -ic 'pnpm add -g cowsay'
+      changed_when: true
+
+    - name: Check the global package's command is on PATH
+      ansible.builtin.command: bash -ic 'command -v cowsay'
+      changed_when: false
