@@ -1,0 +1,124 @@
+# Agent Instructions — alextio.user_devtools
+
+An Ansible collection of roles that install developer tools for one user,
+without sudo, from pinned and checksum-verified release files. Users and
+the shell setup the roles expect are in [README.md](README.md).
+
+## Layout
+
+- `roles/<role>/`: one role per tool. `release_install` downloads,
+  verifies and links a release file; the other release roles import it.
+- `molecule/`: settings every scenario shares (`base.yml`, `prepare.yml`,
+  `requirements.yml`). Each role's scenarios are in
+  `roles/<role>/molecule/<scenario>/`.
+- `galaxy.yml`, `meta/runtime.yml`: the collection's metadata.
+  `build_ignore` keeps tests, CI and tooling out of the tarball.
+- `scripts/`: `bump-release.sh` (checksums), `check-commit-msg.sh`.
+- `justfile`: `just lint`, `just molecule <role> [scenario]`,
+  `just bump <role> [version] [prefix]`, `just build`, `just deps`.
+
+## Generic defaults
+
+A role's defaults hold only two opinions:
+
+- **No sudo** where the tool allows it: install per user, under `$HOME`.
+- **Telemetry off**, explicitly (see the rules below).
+
+Every other preference (extra packages, plugins, extensions, personal
+files, helper scripts) defaults to empty. Whoever uses the collection
+sets it in their own inventory.
+
+## Rules
+
+- **Full names.** Refer to this collection's roles by full name
+  (`alextio.user_devtools.release_install`) in `import_role`,
+  `meta/main.yml` dependencies and scenarios.
+- **Check mode works on a fresh host.** Every role passes `--check` on a
+  host where nothing is installed yet. Tasks that need an earlier task's
+  result (a download, a service) are skipped or guarded with
+  `ansible_check_mode`; read-only probes set `check_mode: false` and
+  `failed_when: false`.
+- **PATH.** No role writes `.bashrc`, `.bash_profile` or `.zshrc`: the
+  user's rc file follows README.md's "Shell setup". Every role makes sure
+  each command it installs is on PATH: a link or wrapper in
+  `~/.local/bin` is enough. Anything else (a tool's own bin folder, a
+  version manager) gets a `~/.config/shell.d/<role>.sh` from the role,
+  like `go`, `nodejs` and `pnpm`. Those files must be POSIX.
+- **Telemetry off.** Every role turns off the telemetry and error
+  reporting of what it installs, with `<role>_privacy_env` in its
+  defaults: the tool's own opt-out variables, plus `DO_NOT_TRACK=1` where
+  that helps. They go where the tool reads them on every run: a
+  `~/.local/bin` wrapper (`release_install_environment`) or the service's
+  environment. If a tool has nothing to turn off, the dict is empty and a
+  comment says so. Molecule's verify checks it.
+- **Downloads are pinned and checksummed.** Release files go through
+  `release_install` with a sha256 per platform. Never fetch a checksum
+  from the release server at install time.
+- **Variables:** prefix every role variable with the role name
+  (`pnpm_home`). Settings a user edits go in `defaults/main.yml`, values
+  worked out from them in `vars/main.yml`, and each role documents its
+  inputs in `meta/argument_specs.yml` (Galaxy shows it). No
+  `galaxy_info` in `meta/main.yml`: `galaxy.yml` replaces it.
+- **Lint:** `ansible-lint` on the production profile and
+  `yamllint --strict` pass with no ignore file. Fix a finding; an inline
+  `# noqa: <rule>` needs a comment saying why.
+- **Never hardcode** an IP, token or password in a role.
+
+## Add a tool role
+
+For a tool published as release files (GitHub releases and the like):
+
+1. `roles/<tool>/defaults/main.yml`: a `# renovate:` comment (where the
+   releases come from; no bot reads it now), `<tool>_version`,
+   `<tool>_sha256` with empty values for `linux_x86_64`, `linux_aarch64`,
+   `darwin_x86_64`, `darwin_arm64` (the platforms it ships), and
+   `<tool>_privacy_env`.
+2. `roles/<tool>/vars/main.yml`: `<tool>_target`
+   (`<system>_<architecture>` from facts), the asset name per target, and
+   `<tool>_url`.
+3. `roles/<tool>/tasks/main.yml`: `import_role:
+   alextio.user_devtools.release_install` with name, version, URL,
+   sha256, `release_install_links`, `release_install_completion` and
+   `release_install_environment: "{{ <tool>_privacy_env }}"`. Copy
+   `roles/kind` (bare binary) or `roles/helm` (archive).
+4. `just bump <tool>`: downloads each platform's file and fills in the
+   checksums.
+5. `meta/main.yml` (dependencies only), `meta/argument_specs.yml`, and
+   `molecule/default/` (converge, and a verify that runs
+   `bash -ic 'command -v <tool>'` and checks the telemetry switches).
+6. Add the role to the table in README.md.
+
+A tool from a package manager is a role that depends on the manager's
+role in `meta/main.yml` (see `pre_commit` → `uv`, `pi` → `nodejs`).
+
+## Testing
+
+- `just lint`: yamllint and ansible-lint.
+- `just molecule <role> [scenario]`: converge, idempotence and verify in
+  a Debian 13 container with systemd, as user `tester` (uid 1000) with
+  lingering and the README's shell setup (`molecule/prepare.yml`). Needs
+  Docker and the repo checked out at
+  `<parent>/ansible_collections/alextio/user_devtools`; run `just deps`
+  first. CI (`.github/workflows/ci.yml`) runs every scenario on every PR.
+- `just build`: the collection tarball, as CI builds it.
+
+## Sessions, commits and pull requests
+
+- **One session works on one issue** of this repo. Branch off `main` as
+  `<type>/<N>-<slug>`. When a request falls outside the issue, say so and
+  offer to open a new issue instead of doing it in the same session.
+- **Commits** follow Conventional Commits, without emoji:
+  `<type>(<scope>): <summary>`, type one of `feat`, `fix`, `refactor`,
+  `style`, `docs`, `test`, `perf`, `ci`, `chore`; lowercase after the
+  colon, no period, at most 72 characters (aim for 50). The body says
+  why. `scripts/check-commit-msg.sh` checks the summary on commit and on
+  the PR title: squash merges use the title, and release-please reads it
+  for the version and changelog. No `Co-Authored-By` or other AI
+  attribution.
+- **Install the hooks** once: `pre-commit install`.
+- **Never merge a PR.** The user merges. `main` takes changes only
+  through a PR, squash-merged, once `lint`, `gitleaks`, `build`,
+  `molecule-ok` and `pr-title` pass. The PR body names its issue
+  (`Closes #N`, or `Closes alextio/my-homelab#N` for an issue tracked in
+  the homelab).
+- **Never commit secrets.** gitleaks runs on commit and in CI.
