@@ -20,4 +20,4 @@
         mode: "0644"
         force: false
   roles:
-    - role: claude_code
+    - role: alextio.user_devtools.claude_code

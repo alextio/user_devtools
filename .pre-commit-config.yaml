@@ -1,0 +1,45 @@
+---
+#   uv tool install pre-commit && pre-commit install
+# Installs the commit-msg and pre-push hooks too, so `pre-commit install` is
+# enough. Fast checks run on commit; yamllint and ansible-lint (the same
+# checks as CI's lint job) run on push.
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+# Hooks without `stages` run only on commit, not on the commit message.
+default_stages: [pre-commit]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      # Their manifest also runs them on push; commit is enough.
+      - id: trailing-whitespace
+        stages: [pre-commit]
+      - id: end-of-file-fixer
+        stages: [pre-commit]
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-merge-conflict
+      - id: detect-private-key
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: lint
+        name: yamllint and ansible-lint
+        entry: bash -c 'unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE; yamllint --strict . && ansible-lint'
+        language: system
+        files: \.(ya?ml|j2)$
+        pass_filenames: false
+        stages: [pre-push]
+      # release-please reads the squash commit titles on main.
+      - id: commit-msg-format
+        name: commit message format
+        entry: scripts/check-commit-msg.sh
+        language: script
+        stages: [commit-msg]
+      - id: no-ai-attribution
+        name: no Co-Authored-By or AI attribution in commit messages
+        entry: '(?i)^co-authored-by:|generated with \[?claude'
+        language: pygrep
+        stages: [commit-msg]

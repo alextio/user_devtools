@@ -1,7 +1,7 @@
 ---
 - name: Install gh
   ansible.builtin.import_role:
-    name: release_install
+    name: alextio.user_devtools.release_install
   vars:
     release_install_name: gh
     release_install_version: "{{ gh_version }}"

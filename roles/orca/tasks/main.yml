@@ -13,7 +13,7 @@
 # Always through the wrapper, which turns telemetry off.
 - name: Install the Orca server
   ansible.builtin.import_role:
-    name: release_install
+    name: alextio.user_devtools.release_install
   vars:
     release_install_name: orca
     release_install_version: "{{ orca_version }}"

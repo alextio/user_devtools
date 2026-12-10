@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: scripts/bump-release.sh <role> [<version>] [<prefix>]
 #   scripts/bump-release.sh helm 3.22.1
-#   scripts/bump-release.sh podman_docker 5.8.1 podman_docker_compose
+#   scripts/bump-release.sh nodejs 0.40.3 nodejs_nvm
 #
 # Sets <prefix>_version in roles/<role>/defaults/main.yml (when a version is
 # given), then fills in every entry of <prefix>_sha256: for each platform key

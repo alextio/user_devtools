@@ -2,7 +2,6 @@
 extends: default
 ignore: |
   .ansible/
-  inventory/**/vault.yml
 rules:
   # Long URLs and Jinja expressions; ansible-lint's yaml rule warns on these.
   line-length: disable

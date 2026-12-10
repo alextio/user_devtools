@@ -1,0 +1,121 @@
+---
+name: ci
+
+# Lint, secrets, the collection build and every Molecule scenario. The
+# ruleset on main requires lint, gitleaks, build and molecule-ok (the
+# matrix jobs are named per scenario, so molecule-ok stands for them).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Every job checks the repo out at ansible_collections/alextio/user_devtools,
+# so the workspace is a collections root and full role names resolve to
+# this checkout.
+defaults:
+  run:
+    working-directory: ansible_collections/alextio/user_devtools
+
+env:
+  PY_COLORS: "1"
+  ANSIBLE_FORCE_COLOR: "1"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ansible_collections/alextio/user_devtools
+      - uses: astral-sh/setup-uv@v6
+      - name: install the tools
+        run: |
+          uv tool install --python 3.13 ansible-core==2.22.1
+          uv tool install --python 3.13 ansible-lint==26.11.1
+          uv tool install yamllint==1.38.0
+      - run: yamllint --strict .
+      - run: ansible-lint
+
+  # Whole repo and its history: a secret can land anywhere.
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ansible_collections/alextio/user_devtools
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz | tar -xz -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose .
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ansible_collections/alextio/user_devtools
+      - uses: astral-sh/setup-uv@v6
+      - run: uv tool install --python 3.13 ansible-core==2.22.1
+      - run: ansible-galaxy collection build
+
+  # Every roles/<role>/molecule/<scenario>, as [{role, scenario}].
+  scenarios:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ansible_collections/alextio/user_devtools
+      - id: list
+        run: |
+          matrix=$(for f in roles/*/molecule/*/molecule.yml; do
+            role=${f#roles/}; role=${role%%/*}
+            scenario=${f%/molecule.yml}; scenario=${scenario##*/}
+            jq -cn --arg role "$role" --arg scenario "$scenario" '{role: $role, scenario: $scenario}'
+          done | jq -cs .)
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  molecule:
+    needs: scenarios
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.scenarios.outputs.matrix) }}
+    name: molecule ${{ matrix.role }} ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ansible_collections/alextio/user_devtools
+      - uses: astral-sh/setup-uv@v6
+      - name: install Molecule
+        run: uv tool install --python 3.13 molecule==26.12.0 --with 'molecule-plugins[docker]==26.11.0' --with ansible-core==2.22.1 --with-executables-from ansible-core
+      # Where molecule/base.yml looks for them (as `just deps` does).
+      - name: install Molecule's collections
+        run: ansible-galaxy collection install -r molecule/requirements.yml -p .ansible/collections
+      - name: molecule test
+        working-directory: ansible_collections/alextio/user_devtools/roles/${{ matrix.role }}
+        run: molecule -c ../../molecule/base.yml test -s ${{ matrix.scenario }}
+
+  # The one Molecule check the ruleset requires.
+  molecule-ok:
+    needs: molecule
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULT: ${{ needs.molecule.result }}
+        run: |
+          echo "molecule: $RESULT"
+          test "$RESULT" = success
+        working-directory: .

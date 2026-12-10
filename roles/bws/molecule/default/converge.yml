@@ -4,4 +4,4 @@
   become: true
   become_user: tester
   roles:
-    - role: bws
+    - role: alextio.user_devtools.bws

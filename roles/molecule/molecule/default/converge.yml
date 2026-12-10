@@ -4,4 +4,4 @@
   become: true
   become_user: tester
   roles:
-    - role: molecule
+    - role: alextio.user_devtools.molecule

@@ -4,6 +4,6 @@
   become: true
   become_user: tester
   roles:
-    - role: nodejs
+    - role: alextio.user_devtools.nodejs
       vars:
         nodejs_npm_packages: [cowsay]

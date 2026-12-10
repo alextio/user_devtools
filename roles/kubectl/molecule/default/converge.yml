@@ -4,4 +4,4 @@
   become: true
   become_user: tester
   roles:
-    - role: kubectl
+    - role: alextio.user_devtools.kubectl

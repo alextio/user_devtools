@@ -1,7 +1,7 @@
 ---
 - name: Install kubectl
   ansible.builtin.import_role:
-    name: release_install
+    name: alextio.user_devtools.release_install
   vars:
     release_install_name: kubectl
     release_install_version: "{{ kubectl_version }}"

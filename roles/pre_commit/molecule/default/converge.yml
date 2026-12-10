@@ -4,4 +4,4 @@
   become: true
   become_user: tester
   roles:
-    - role: pre_commit
+    - role: alextio.user_devtools.pre_commit
