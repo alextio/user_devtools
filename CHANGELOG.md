@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/alextio/user_devtools/compare/v0.1.1...v0.2.0) (2026-12-11)
+
+
+### Features
+
+* **shellcheck:** add a shellcheck role ([#14](https://github.com/alextio/user_devtools/issues/14)) ([e92524e](https://github.com/alextio/user_devtools/commit/e92524e66df6a3360951bc0d44d84c66a0179c7f))
+
 ## [0.1.1](https://github.com/alextio/user_devtools/compare/v0.1.0...v0.1.1) (2026-12-11)
 
 
