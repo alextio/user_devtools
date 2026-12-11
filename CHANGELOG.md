@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/alextio/user_devtools/compare/v0.1.0...v0.1.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **roles:** add role readmes for galaxy import ([#5](https://github.com/alextio/user_devtools/issues/5)) ([1bfbbbe](https://github.com/alextio/user_devtools/commit/1bfbbbe5f177d6b49d1a9295dfba15778b0a15b3))
+
 ## 0.1.0 (2026-12-10)
 
 
