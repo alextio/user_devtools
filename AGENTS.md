@@ -121,9 +121,11 @@ role in `meta/main.yml` (see `pre_commit` → `uv`, `pi` → `nodejs`).
   for the version and changelog. No `Co-Authored-By` or other AI
   attribution.
 - **Install the hooks** once: `pre-commit install`.
-- **Never merge a PR.** The user merges. `main` takes changes only
-  through a PR, squash-merged, once `lint`, `gitleaks`, `build`,
-  `molecule-ok` and `pr-title` pass. The PR body names its issue
-  (`Closes #N`, or `Closes alextio/my-homelab#N` for an issue tracked in
-  the homelab).
+- **Merging.** `main` takes changes only through a PR, squash-merged.
+  Agents may merge, preferably by turning on auto-merge (squash), once
+  `lint`, `gitleaks`, `build`, `molecule-ok` and `pr-title` pass.
+  Release PRs from release-please (`chore(main): release …`) stay the
+  user's to merge: merging one publishes to Galaxy. Never merge through
+  `gh api`. The PR body names its issue (`Closes #N`, or
+  `Closes alextio/my-homelab#N` for an issue tracked in the homelab).
 - **Never commit secrets.** gitleaks runs on commit and in CI.
