@@ -86,7 +86,10 @@ For a tool published as release files (GitHub releases and the like):
 5. `meta/main.yml` (dependencies only), `meta/argument_specs.yml`, and
    `molecule/default/` (converge, and a verify that runs
    `bash -ic 'command -v <tool>'` and checks the telemetry switches).
-6. Add the role to the table in README.md.
+6. `roles/<tool>/README.md`: what it installs, its variables and
+   defaults, its dependencies and an example play. Galaxy rejects the
+   whole collection if a role has none. Copy `roles/kind/README.md`.
+7. Add the role to the table in README.md.
 
 A tool from a package manager is a role that depends on the manager's
 role in `meta/main.yml` (see `pre_commit` → `uv`, `pi` → `nodejs`).
@@ -100,7 +103,9 @@ role in `meta/main.yml` (see `pre_commit` → `uv`, `pi` → `nodejs`).
   Docker and the repo checked out at
   `<parent>/ansible_collections/alextio/user_devtools`; run `just deps`
   first. CI (`.github/workflows/ci.yml`) runs every scenario on every PR.
-- `just build`: the collection tarball, as CI builds it.
+- `just build`: the collection tarball, as CI builds it. CI's `build`
+  job also runs `galaxy-importer` on it, the checks Galaxy runs on
+  publish.
 
 ## Sessions, commits and pull requests
 

@@ -56,6 +56,8 @@ jobs:
           curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz | tar -xz -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --redact --verbose .
 
+  # Builds the tarball and runs Galaxy's own import checks on it (a README
+  # in every role, docs, ansible-lint), so a release can't fail at publish.
   build:
     runs-on: ubuntu-latest
     steps:
@@ -63,8 +65,19 @@ jobs:
         with:
           path: ansible_collections/alextio/user_devtools
       - uses: astral-sh/setup-uv@v6
-      - run: uv tool install --python 3.13 ansible-core==2.22.1
-      - run: ansible-galaxy collection build
+      - name: install the tools
+        run: >-
+          uv tool install --python 3.13 galaxy-importer==0.4.45
+          --with ansible-core==2.22.1 --with ansible-lint==26.11.1
+          --with-executables-from ansible-core --with-executables-from ansible-lint
+      - run: ansible-galaxy collection build --output-path "$RUNNER_TEMP/build"
+      # Galaxy's checks without ansible-test, which needs containers.
+      # importer_result.json lands next to the tarball.
+      - name: galaxy-importer
+        working-directory: ${{ runner.temp }}/build
+        env:
+          GALAXY_IMPORTER_RUN_ANSIBLE_TEST: "false"
+        run: galaxy-importer alextio-user_devtools-*.tar.gz
 
   # Every roles/<role>/molecule/<scenario>, as [{role, scenario}].
   scenarios:
