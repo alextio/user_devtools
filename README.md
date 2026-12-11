@@ -130,6 +130,7 @@ install. The tests in `molecule/prepare.yml` use exactly these lines.
 |------|----------|-----|
 | `gh` | The GitHub CLI, and optional extensions | release file |
 | `just` | just | release file |
+| `shellcheck` | ShellCheck | release file |
 | `pre_commit` | pre-commit | uv tool |
 | `ansible_core` | ansible-core | uv tool |
 | `ansible_lint` | ansible-lint | uv tool |

@@ -1,0 +1,6 @@
+---
+# Derived values; edit defaults/main.yml instead.
+shellcheck_target: "{{ ansible_facts['system'] | lower }}_{{ ansible_facts['architecture'] }}"
+shellcheck_asset: >-
+  {{ {'linux_x86_64': 'linux.x86_64', 'linux_aarch64': 'linux.aarch64', 'darwin_x86_64': 'darwin.x86_64', 'darwin_arm64': 'darwin.aarch64'}[shellcheck_target] }}
+shellcheck_url: https://github.com/koalaman/shellcheck/releases/download/v{{ shellcheck_version }}/shellcheck-v{{ shellcheck_version }}.{{ shellcheck_asset }}.tar.gz
