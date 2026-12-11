@@ -1,0 +1,12 @@
+---
+- name: Install shellcheck
+  ansible.builtin.import_role:
+    name: alextio.user_devtools.release_install
+  vars:
+    release_install_name: shellcheck
+    release_install_version: "{{ shellcheck_version }}"
+    release_install_url: "{{ shellcheck_url }}"
+    release_install_sha256: "{{ shellcheck_sha256[shellcheck_target] }}"
+    release_install_links:
+      shellcheck: shellcheck-v{{ shellcheck_version }}/shellcheck
+    release_install_environment: "{{ shellcheck_privacy_env }}"
