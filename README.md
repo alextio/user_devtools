@@ -1,17 +1,45 @@
-# alextio.user_devtools
+<h1 align="center">Sudoless Devtools</h1>
 
-An Ansible collection that installs developer tools for one user, without
-sudo. Each tool comes from a pinned release file whose SHA-256 checksum the
-role checks before installing it, and lands under `$HOME`.
+<p align="center">
+  <code>alextio.user_devtools</code>, an Ansible collection
+</p>
 
-## Platforms
+<p align="center">
+  <a href="https://galaxy.ansible.com/ui/repo/published/alextio/user_devtools/"><img alt="Ansible Galaxy" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgalaxy.ansible.com%2Fapi%2Fv3%2Fplugin%2Fansible%2Fcontent%2Fpublished%2Fcollections%2Findex%2Falextio%2Fuser_devtools%2F&query=%24.highest_version.version&label=galaxy&logo=ansible&color=EE0000"></a>
+  <a href="https://github.com/alextio/user_devtools/actions/workflows/ci.yml"><img alt="Molecule tested" src="https://img.shields.io/github/actions/workflow/status/alextio/user_devtools/ci.yml?branch=main&label=molecule&logo=githubactions&logoColor=white"></a>
+  <img alt="No sudo" src="https://img.shields.io/badge/sudo-not%20required-brightgreen">
+  <img alt="ansible-core 2.17 or newer" src="https://img.shields.io/badge/ansible--core-%E2%89%A5%202.17-1A1918?logo=ansible">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
-- Debian 13 (trixie) and Ubuntu 24.04 (noble)
-- macOS
+<p align="center">
+  <img alt="Debian 13" src="https://img.shields.io/badge/Debian-13-A81D33?logo=debian&logoColor=white">
+  <img alt="Ubuntu 24.04" src="https://img.shields.io/badge/Ubuntu-24.04-E95420?logo=ubuntu&logoColor=white">
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-supported-000000?logo=apple&logoColor=white">
+  <img alt="x86_64 and arm64" src="https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-555555">
+</p>
 
-On x86_64 and aarch64 (arm64).
+<p align="center">
+  <strong>Developer and AI coding tools for your own user account.<br>
+  No sudo, no root, no system packages.</strong>
+</p>
+
+Every role installs into `$HOME` and runs without `become`, so it works
+on a machine where you don't have root: a shared server, a locked-down
+laptop, a dev container. Each tool comes from a pinned release file whose
+SHA-256 checksum the role checks before installing it.
+
+That includes AI coding agents: [Claude Code](roles/claude_code), the
+[Pi coding agent](roles/pi), [T3 Code](roles/t3code) and
+[Orca](roles/orca), next to the usual CLI tools for Kubernetes,
+infrastructure and everyday development.
+
+Supported: Debian 13 (trixie), Ubuntu 24.04 (noble) and macOS, on x86_64
+and aarch64 (arm64).
 
 ## Install
+
+From [Ansible Galaxy](https://galaxy.ansible.com/ui/repo/published/alextio/user_devtools/):
 
 ```sh
 ansible-galaxy collection install alextio.user_devtools
@@ -22,7 +50,7 @@ Or pin it in `requirements.yml`:
 ```yaml
 collections:
   - name: alextio.user_devtools
-    version: 0.1.0
+    version: 0.1.1
 ```
 
 Requires ansible-core 2.17 or newer.
@@ -65,31 +93,53 @@ install. The tests in `molecule/prepare.yml` use exactly these lines.
 
 ## Roles
 
+### AI coding tools
+
 | Role | Installs | How |
 |------|----------|-----|
-| `release_install` | Any pinned, checksum-verified release file; the other release roles use it | — |
+| `claude_code` | Claude Code | vendor install script |
+| `pi` | The Pi coding agent | npm, under `nodejs` |
+| `t3code` | The T3 Code CLI, and optionally its server as a user service (Linux) | vendor install script |
+| `orca` | The Orca server, optionally as a user service (Linux) | release file |
+
+### Kubernetes and infrastructure
+
+| Role | Installs | How |
+|------|----------|-----|
 | `argocd_cli` | The Argo CD CLI | release file |
 | `bws` | The Bitwarden Secrets Manager CLI | release file |
-| `gh` | The GitHub CLI, and optional extensions | release file |
-| `go` | Go | release file |
 | `helm` | Helm | release file |
-| `just` | just | release file |
 | `k9s` | k9s | release file |
 | `kind` | kind | release file |
 | `kubectl` | kubectl | release file |
-| `orca` | The Orca server, optionally as a user service (Linux) | release file |
-| `pnpm` | pnpm | release file |
 | `tofu` | OpenTofu | release file |
-| `uv` | uv | release file |
+
+### Languages and runtimes
+
+| Role | Installs | How |
+|------|----------|-----|
+| `go` | Go | release file |
 | `nodejs` | nvm, Node.js and optional global npm packages | nvm |
-| `pi` | The Pi coding agent | npm, under `nodejs` |
-| `t3code` | The T3 Code CLI, and optionally its server as a user service (Linux) | vendor install script |
-| `claude_code` | Claude Code | vendor install script |
+| `pnpm` | pnpm | release file |
 | `python` | A uv-managed Python as `python3` | uv |
+| `uv` | uv | release file |
+
+### Development tools
+
+| Role | Installs | How |
+|------|----------|-----|
+| `gh` | The GitHub CLI, and optional extensions | release file |
+| `just` | just | release file |
+| `pre_commit` | pre-commit | uv tool |
 | `ansible_core` | ansible-core | uv tool |
 | `ansible_lint` | ansible-lint | uv tool |
 | `molecule` | Molecule | uv tool |
-| `pre_commit` | pre-commit | uv tool |
+
+### Building block
+
+| Role | Installs | How |
+|------|----------|-----|
+| `release_install` | Any pinned, checksum-verified release file; the release roles above use it | — |
 
 A role that needs another one pulls it in through `meta/main.yml` (the uv
 tools need `uv`, `pi` needs `nodejs`), so you can list a role on its own.
