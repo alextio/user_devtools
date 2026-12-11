@@ -128,4 +128,8 @@ role in `meta/main.yml` (see `pre_commit` → `uv`, `pi` → `nodejs`).
   user's to merge: merging one publishes to Galaxy. Never merge through
   `gh api`. The PR body names its issue (`Closes #N`, or
   `Closes alextio/my-homelab#N` for an issue tracked in the homelab).
+- **Which repo:** an issue that only changes this repo is opened here.
+  The homelab tracks only work that also changes it, such as bumping
+  the collection pin or a change across both repos; only those PRs say
+  `Closes alextio/my-homelab#N`.
 - **Never commit secrets.** gitleaks runs on commit and in CI.
