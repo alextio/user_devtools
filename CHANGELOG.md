@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/alextio/devtools/compare/v0.2.0...v0.3.0) (2026-12-12)
+
+
+### Features
+
+* add antigravity_cli and t3code provider instances ([#18](https://github.com/alextio/devtools/issues/18)) ([62b5bc7](https://github.com/alextio/devtools/commit/62b5bc7451cf4fe13ab2cddbf4346d1231b3f25a))
+
 ## [0.2.0](https://github.com/alextio/user_devtools/compare/v0.1.1...v0.2.0) (2026-12-11)
 
 
