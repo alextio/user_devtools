@@ -99,7 +99,8 @@ install. The tests in `molecule/prepare.yml` use exactly these lines.
 |------|----------|-----|
 | `claude_code` | Claude Code | vendor install script |
 | `pi` | The Pi coding agent | npm, under `nodejs` |
-| `t3code` | The T3 Code CLI, and optionally its server as a user service (Linux) | vendor install script |
+| `antigravity_cli` | Google's Antigravity CLI (`agy`) | release file |
+| `t3code` | The T3 Code CLI, optionally its server as a user service (Linux), and its provider settings | vendor install script |
 | `orca` | The Orca server, optionally as a user service (Linux) | release file |
 
 ### Kubernetes and infrastructure
