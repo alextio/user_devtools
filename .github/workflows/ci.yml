@@ -16,13 +16,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Every job checks the repo out at ansible_collections/alextio/user_devtools,
-# so the workspace is a collections root and full role names resolve to
-# this checkout.
-defaults:
-  run:
-    working-directory: ansible_collections/alextio/user_devtools
-
+# The repo root holds ansible_collections/alextio/<collection>/, so the
+# workspace is a collections root and full role names resolve to this
+# checkout. Jobs loop or fan out over every collection in it.
 env:
   PY_COLORS: "1"
   ANSIBLE_FORCE_COLOR: "1"
@@ -32,8 +28,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: ansible_collections/alextio/user_devtools
       - uses: astral-sh/setup-uv@v6
       - name: install the tools
         run: |
@@ -41,6 +35,7 @@ jobs:
           uv tool install --python 3.13 ansible-lint==26.11.1
           uv tool install yamllint==1.38.0
       - run: yamllint --strict .
+      # Every collection at once; ansible.cfg points full role names here.
       - run: ansible-lint
 
   # Whole repo and its history: a secret can land anywhere.
@@ -49,51 +44,56 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: ansible_collections/alextio/user_devtools
           fetch-depth: 0
       - name: gitleaks
         run: |
           curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz | tar -xz -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --redact --verbose .
 
-  # Builds the tarball and runs Galaxy's own import checks on it (a README
+  # Builds each collection's tarball and runs Galaxy's own import checks on it (a README
   # in every role, docs, ansible-lint), so a release can't fail at publish.
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: ansible_collections/alextio/user_devtools
       - uses: astral-sh/setup-uv@v6
       - name: install the tools
         run: >-
           uv tool install --python 3.13 galaxy-importer==0.4.45
           --with ansible-core==2.22.1 --with ansible-lint==26.11.1
           --with-executables-from ansible-core --with-executables-from ansible-lint
-      - run: ansible-galaxy collection build --output-path "$RUNNER_TEMP/build"
+      - name: build
+        run: |
+          for c in ansible_collections/alextio/*/; do
+            ansible-galaxy collection build --output-path "$RUNNER_TEMP/build" "$c"
+          done
       # Galaxy's checks without ansible-test, which needs containers.
-      # importer_result.json lands next to the tarball.
+      # importer_result.json lands next to the tarballs.
       - name: galaxy-importer
         working-directory: ${{ runner.temp }}/build
         env:
           GALAXY_IMPORTER_RUN_ANSIBLE_TEST: "false"
-        run: galaxy-importer alextio-user_devtools-*.tar.gz
+        run: |
+          for t in alextio-*.tar.gz; do
+            echo "::group::$t"
+            galaxy-importer "$t"
+            echo "::endgroup::"
+          done
 
-  # Every roles/<role>/molecule/<scenario>, as [{role, scenario}].
+  # Every <collection>/roles/<role>/molecule/<scenario>, as
+  # [{collection, role, scenario}].
   scenarios:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.list.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: ansible_collections/alextio/user_devtools
       - id: list
         run: |
-          matrix=$(for f in roles/*/molecule/*/molecule.yml; do
-            role=${f#roles/}; role=${role%%/*}
-            scenario=${f%/molecule.yml}; scenario=${scenario##*/}
-            jq -cn --arg role "$role" --arg scenario "$scenario" '{role: $role, scenario: $scenario}'
+          matrix=$(for f in ansible_collections/alextio/*/roles/*/molecule/*/molecule.yml; do
+            IFS=/ read -r _ _ collection _ role _ scenario _ <<< "$f"
+            jq -cn --arg collection "$collection" --arg role "$role" --arg scenario "$scenario" \
+              '{collection: $collection, role: $role, scenario: $scenario}'
           done | jq -cs .)
           echo "$matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -105,11 +105,9 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.scenarios.outputs.matrix) }}
-    name: molecule ${{ matrix.role }} ${{ matrix.scenario }}
+    name: molecule ${{ matrix.collection }} ${{ matrix.role }} ${{ matrix.scenario }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: ansible_collections/alextio/user_devtools
       - uses: astral-sh/setup-uv@v6
       - name: install Molecule
         run: uv tool install --python 3.13 molecule==26.12.0 --with 'molecule-plugins[docker]==26.11.0' --with ansible-core==2.22.1 --with-executables-from ansible-core
@@ -117,8 +115,8 @@ jobs:
       - name: install Molecule's collections
         run: ansible-galaxy collection install -r molecule/requirements.yml -p .ansible/collections
       - name: molecule test
-        working-directory: ansible_collections/alextio/user_devtools/roles/${{ matrix.role }}
-        run: molecule -c ../../molecule/base.yml test -s ${{ matrix.scenario }}
+        working-directory: ansible_collections/alextio/${{ matrix.collection }}/roles/${{ matrix.role }}
+        run: molecule -c "$GITHUB_WORKSPACE/molecule/base.yml" test -s ${{ matrix.scenario }}
 
   # The one Molecule check the ruleset requires.
   molecule-ok:
@@ -131,4 +129,3 @@ jobs:
         run: |
           echo "molecule: $RESULT"
           test "$RESULT" = success
-        working-directory: .

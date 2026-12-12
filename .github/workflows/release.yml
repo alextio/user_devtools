@@ -1,14 +1,15 @@
 ---
 name: release
 
-# release-please keeps a release PR open with the next version and the
-# changelog (from the squash commit titles on main). Merging it tags
-# vX.Y.Z, and the publish job builds that tag and publishes it to Galaxy.
+# release-please keeps one release PR open per collection, with its next
+# version and changelog (from the squash commit titles on main that touch
+# that collection's folder). Merging one tags <collection>-vX.Y.Z, and the
+# publish job builds that collection and publishes it to Galaxy.
 #
-# The manifest starts at 0.0.0, which release-please reads as "never
-# released", so the first release PR uses initial-version (0.1.0) from
-# release-please-config.json. After that, the manifest holds the last
-# released version.
+# Packages, paths and versions are in release-please-config.json and
+# .release-please-manifest.json. A new collection starts at 0.0.0, which
+# release-please reads as "never released", so its first release PR uses
+# initial-version (0.1.0).
 on:
   push:
     branches: [main]
@@ -23,36 +24,56 @@ jobs:
       contents: write
       pull-requests: write
     outputs:
-      created: ${{ steps.rp.outputs.release_created }}
-      tag: ${{ steps.rp.outputs.tag_name }}
+      paths: ${{ steps.rp.outputs.paths_released }}
     steps:
+      # PRs and tags made with GITHUB_TOKEN don't start workflows, so a
+      # release PR would get no checks. A GitHub App token avoids that.
+      # Until the App's variable and secret exist, GITHUB_TOKEN is used.
+      - id: app-token
+        if: vars.RELEASE_APP_ID != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       - id: rp
         uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
 
-  # A tag made with GITHUB_TOKEN doesn't start other workflows, so
-  # publishing runs here and not on `push: tags`.
+  # One job per collection released by this push. Runs here and not on
+  # `push: tags`, so it doesn't depend on which token made the tag.
   publish:
     needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    if: needs.release-please.outputs.paths != '' && needs.release-please.outputs.paths != '[]'
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        path: ${{ fromJSON(needs.release-please.outputs.paths) }}
     # Holds GALAXY_API_KEY; deployments only from main.
     environment: galaxy
     permissions:
       contents: write
     env:
-      TAG: ${{ needs.release-please.outputs.tag }}
+      COLLECTION_PATH: ${{ matrix.path }}
     steps:
+      # The pushed commit is the merged release PR, which release-please
+      # tagged.
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.release-please.outputs.tag }}
       - uses: astral-sh/setup-uv@v6
       - run: uv tool install --python 3.13 ansible-core==2.22.1
-      - run: ansible-galaxy collection build
+      - name: build
+        run: |
+          ansible-galaxy collection build --output-path "$RUNNER_TEMP/build" "$COLLECTION_PATH"
+          tarball=$(ls "$RUNNER_TEMP"/build/alextio-*.tar.gz)
+          # alextio-<name>-<version>.tar.gz -> tag <name>-v<version>
+          base=$(basename "$tarball" .tar.gz); base=${base#alextio-}
+          echo "TARBALL=$tarball" >> "$GITHUB_ENV"
+          echo "TAG=${base%-*}-v${base##*-}" >> "$GITHUB_ENV"
       - name: publish to Galaxy
         env:
           GALAXY_TOKEN: ${{ secrets.GALAXY_API_KEY }}
-        run: ansible-galaxy collection publish alextio-user_devtools-*.tar.gz --token "$GALAXY_TOKEN"
+        run: ansible-galaxy collection publish "$TARBALL" --token "$GALAXY_TOKEN"
       - name: attach the tarball to the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" alextio-user_devtools-*.tar.gz
+        run: gh release upload "$TAG" "$TARBALL"
