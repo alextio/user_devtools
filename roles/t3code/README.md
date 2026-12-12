@@ -6,6 +6,11 @@ Installs the T3 Code CLI with its vendor install script into
 `~/.local/opt/t3code`, and puts a `t3` wrapper in `~/.local/bin` that sets
 `t3code_privacy_env`.
 
+With `t3code_provider_instances` it turns on T3 Code's providers (the
+agent CLIs it runs) by merging entries into `~/.t3/userdata/settings.json`,
+the file the app's provider settings write. Signing in to each provider CLI
+is still manual.
+
 With `t3code_service: true` it runs the T3 Code server as a systemd user
 service and prints a pairing link.
 
@@ -23,6 +28,7 @@ service and prints a pairing link.
 | `t3code_version` | `"0.1.11"` | Release to install. |
 | `t3code_service` | `false` | Run the server as a systemd user service. |
 | `t3code_service_env` | `{}` | Entries for ~/.t3/service.env. |
+| `t3code_provider_instances` | `{}` | Entries merged into `providerInstances` in ~/.t3/userdata/settings.json, by instance ID. |
 | `t3code_pair` | `true` | Print a pairing link after the service step. |
 | `t3code_pair_ttl` | `"10m"` | How long the pairing token lasts. |
 | `t3code_pair_label` | `"{{ ansible_facts['hostname'] }} (Ansible)"` | Name shown in the server's connections list. |
@@ -45,6 +51,11 @@ None.
     - role: alextio.user_devtools.t3code
       vars:
         t3code_service: true
+        t3code_provider_instances:
+          antigravity:
+            driver: antigravity
+            enabled: true
+            config: {authMethod: oauth-personal}
 ```
 
 ## License
