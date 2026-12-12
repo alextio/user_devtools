@@ -21,7 +21,8 @@ root says how it differs in its own README.
   (`base.yml`, `prepare.yml`, `requirements.yml`).
 - `ansible.cfg`: makes the repo root a collections root, so full role
   names resolve to this checkout for ansible and ansible-lint.
-- `scripts/`: `bump-release.sh` (checksums), `check-commit-msg.sh`.
+- `scripts/`: `bump-release.sh` (checksums), `check-commit-msg.sh`,
+  `molecule-matrix.sh` (which scenarios CI runs).
 - `justfile`: `just lint`, `just molecule <collection> <role> [scenario]`,
   `just bump <role> [version] [prefix]`, `just build [collection]`,
   `just deps`.
@@ -112,9 +113,14 @@ role in `meta/main.yml` (see `pre_commit` → `uv`, `pi` → `nodejs`).
 - `just molecule <collection> <role> [scenario]`: converge, idempotence
   and verify in a Debian 13 container with systemd, as user `tester`
   (uid 1000) with lingering and the README's shell setup
-  (`molecule/prepare.yml`). Needs Docker; run `just deps` first. CI
-  (`.github/workflows/ci.yml`) runs every scenario of every collection
-  on every PR.
+  (`molecule/prepare.yml`). Needs Docker; run `just deps` first.
+- **What CI tests.** `scripts/molecule-matrix.sh` picks the scenarios:
+  those of the roles a PR changes (any file but `*.md`), plus every role
+  that names a changed role by full name (in `import_role`,
+  `meta/main.yml` or its converge), transitively. A change to
+  `molecule/`, `ansible.cfg`, `ci.yml` or the script runs every
+  scenario, and so does running the `ci` workflow by hand. A role that
+  depends on another must name it by full name, or CI won't retest it.
 - `just build [collection]`: the collection tarball, as CI builds it, in
   `.ansible/build/`. CI's `build` job builds every collection and runs
   `galaxy-importer` on each, the checks Galaxy runs on publish.
