@@ -1,8 +1,10 @@
 ---
-# Shared Molecule settings for every role's scenarios. Run from a role:
-#   cd roles/<role> && molecule -c ../../molecule/base.yml test
-# or `just molecule <role>`. Needs Docker; CI runs it, the dev container
-# can't (no container runtime).
+# Shared Molecule settings for every role's scenarios, in every collection.
+# Run from a role:
+#   cd ansible_collections/alextio/<collection>/roles/<role>
+#   molecule -c ../../../../../molecule/base.yml test
+# or `just molecule <collection> <role>`.
+# Needs Docker; CI runs it, the dev container can't (no container runtime).
 dependency:
   name: galaxy
   # CI installs molecule/requirements.yml once, before the scenarios.
@@ -22,17 +24,17 @@ platforms:
 provisioner:
   name: ansible
   env:
-    # The repo is checked out at <parent>/ansible_collections/alextio/user_devtools,
-    # so <parent> is a collections root and FQCNs resolve to this checkout.
+    # MOLECULE_PROJECT_DIRECTORY is the role, five levels below the repo
+    # root. The repo root holds ansible_collections/, so it's a collections
+    # root and FQCNs resolve to this checkout, for every collection in it.
     # .ansible/collections holds molecule/requirements.yml (community.docker).
-    ANSIBLE_COLLECTIONS_PATH: ${MOLECULE_PROJECT_DIRECTORY}/../../../../..:${MOLECULE_PROJECT_DIRECTORY}/../../.ansible/collections
+    ANSIBLE_COLLECTIONS_PATH: ${MOLECULE_PROJECT_DIRECTORY}/../../../../..:${MOLECULE_PROJECT_DIRECTORY}/../../../../../.ansible/collections
   config_options:
     defaults:
       interpreter_python: auto_silent
     connection:
       pipelining: true
   playbooks:
-    # Paths are relative to each scenario (roles/<role>/molecule/<scenario>).
-    prepare: ../../../../molecule/prepare.yml
+    prepare: ${MOLECULE_PROJECT_DIRECTORY}/../../../../../molecule/prepare.yml
 verifier:
   name: ansible

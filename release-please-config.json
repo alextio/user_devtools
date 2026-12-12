@@ -1,7 +1,11 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "separate-pull-requests": true,
+  "include-component-in-tag": true,
+  "last-release-sha": "3b59ffebc547c67cb4ecc4292fd5bf2875536196",
   "packages": {
-    ".": {
+    "ansible_collections/alextio/user_devtools": {
+      "component": "user_devtools",
       "release-type": "simple",
       "bump-minor-pre-major": true,
       "initial-version": "0.1.0",

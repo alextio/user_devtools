@@ -1,21 +1,32 @@
-# Agent Instructions — alextio.user_devtools
+# Agent Instructions — alextio/devtools
 
-An Ansible collection of roles that install developer tools for one user,
-without sudo, from pinned and checksum-verified release files. Users and
-the shell setup the roles expect are in [README.md](README.md).
+Ansible collections, each published to Galaxy on its own:
+
+- `alextio.user_devtools`: roles that install developer tools for one
+  user, without sudo, from pinned and checksum-verified release files.
+  Users and the shell setup the roles expect are in its
+  [README.md](ansible_collections/alextio/user_devtools/README.md).
+
+The rules below are for `user_devtools`; a collection whose roles need
+root says how it differs in its own README.
 
 ## Layout
 
-- `roles/<role>/`: one role per tool. `release_install` downloads,
-  verifies and links a release file; the other release roles import it.
-- `molecule/`: settings every scenario shares (`base.yml`, `prepare.yml`,
-  `requirements.yml`). Each role's scenarios are in
-  `roles/<role>/molecule/<scenario>/`.
-- `galaxy.yml`, `meta/runtime.yml`: the collection's metadata.
-  `build_ignore` keeps tests, CI and tooling out of the tarball.
+- `ansible_collections/alextio/<collection>/`: one folder per
+  collection, with its `galaxy.yml`, `meta/runtime.yml`, `README.md`,
+  `CHANGELOG.md` and `roles/<role>/`. Only this folder goes in the
+  collection's tarball; `build_ignore` drops the per-role tests.
+- Each role's Molecule scenarios are in `roles/<role>/molecule/<scenario>/`.
+  `molecule/` at the root holds the settings every scenario shares
+  (`base.yml`, `prepare.yml`, `requirements.yml`).
+- `ansible.cfg`: makes the repo root a collections root, so full role
+  names resolve to this checkout for ansible and ansible-lint.
 - `scripts/`: `bump-release.sh` (checksums), `check-commit-msg.sh`.
-- `justfile`: `just lint`, `just molecule <role> [scenario]`,
-  `just bump <role> [version] [prefix]`, `just build`, `just deps`.
+- `justfile`: `just lint`, `just molecule <collection> <role> [scenario]`,
+  `just bump <role> [version] [prefix]`, `just build [collection]`,
+  `just deps`.
+- `release-please-config.json`, `.release-please-manifest.json`: one
+  release package per collection folder (see "Releases").
 
 ## Generic defaults
 
@@ -39,7 +50,7 @@ sets it in their own inventory.
   `ansible_check_mode`; read-only probes set `check_mode: false` and
   `failed_when: false`.
 - **PATH.** No role writes `.bashrc`, `.bash_profile` or `.zshrc`: the
-  user's rc file follows README.md's "Shell setup". Every role makes sure
+  user's rc file follows the collection README's "Shell setup". Every role makes sure
   each command it installs is on PATH: a link or wrapper in
   `~/.local/bin` is enough. Anything else (a tool's own bin folder, a
   version manager) gets a `~/.config/shell.d/<role>.sh` from the role,
@@ -66,7 +77,8 @@ sets it in their own inventory.
 
 ## Add a tool role
 
-For a tool published as release files (GitHub releases and the like):
+For a tool published as release files (GitHub releases and the like).
+Paths are in `ansible_collections/alextio/user_devtools/`.
 
 1. `roles/<tool>/defaults/main.yml`: a `# renovate:` comment (where the
    releases come from; no bot reads it now), `<tool>_version`,
@@ -89,7 +101,7 @@ For a tool published as release files (GitHub releases and the like):
 6. `roles/<tool>/README.md`: what it installs, its variables and
    defaults, its dependencies and an example play. Galaxy rejects the
    whole collection if a role has none. Copy `roles/kind/README.md`.
-7. Add the role to the table in README.md.
+7. Add the role to the table in the collection's README.md.
 
 A tool from a package manager is a role that depends on the manager's
 role in `meta/main.yml` (see `pre_commit` → `uv`, `pi` → `nodejs`).
@@ -97,15 +109,30 @@ role in `meta/main.yml` (see `pre_commit` → `uv`, `pi` → `nodejs`).
 ## Testing
 
 - `just lint`: yamllint and ansible-lint.
-- `just molecule <role> [scenario]`: converge, idempotence and verify in
-  a Debian 13 container with systemd, as user `tester` (uid 1000) with
-  lingering and the README's shell setup (`molecule/prepare.yml`). Needs
-  Docker and the repo checked out at
-  `<parent>/ansible_collections/alextio/user_devtools`; run `just deps`
-  first. CI (`.github/workflows/ci.yml`) runs every scenario on every PR.
-- `just build`: the collection tarball, as CI builds it. CI's `build`
-  job also runs `galaxy-importer` on it, the checks Galaxy runs on
-  publish.
+- `just molecule <collection> <role> [scenario]`: converge, idempotence
+  and verify in a Debian 13 container with systemd, as user `tester`
+  (uid 1000) with lingering and the README's shell setup
+  (`molecule/prepare.yml`). Needs Docker; run `just deps` first. CI
+  (`.github/workflows/ci.yml`) runs every scenario of every collection
+  on every PR.
+- `just build [collection]`: the collection tarball, as CI builds it, in
+  `.ansible/build/`. CI's `build` job builds every collection and runs
+  `galaxy-importer` on each, the checks Galaxy runs on publish.
+
+## Releases
+
+- release-please treats each collection folder as its own package: its
+  own version, changelog, release PR and tag (`user_devtools-v0.3.0`).
+- A commit counts for a collection only if it changes files in that
+  collection's folder. The scope in the title doesn't matter. Changes
+  outside every collection folder (CI, `molecule/`, scripts) release
+  nothing.
+- Keep a PR to one collection. A PR that changes both releases both,
+  with the same changelog line, unless its type doesn't release (`chore`,
+  `refactor`, `docs`, `ci`, `test`).
+- A new collection: add its path to both release-please files (version
+  `0.0.0` in the manifest) and give its `galaxy.yml` the
+  `# x-release-please-version` comment.
 
 ## Sessions, commits and pull requests
 
@@ -124,7 +151,7 @@ role in `meta/main.yml` (see `pre_commit` → `uv`, `pi` → `nodejs`).
 - **Merging.** `main` takes changes only through a PR, squash-merged.
   Agents may merge, preferably by turning on auto-merge (squash), once
   `lint`, `gitleaks`, `build`, `molecule-ok` and `pr-title` pass.
-  Release PRs from release-please (`chore(main): release …`) stay the
+  Release PRs from release-please (`chore(main): release <collection> …`) stay the
   user's to merge: merging one publishes to Galaxy. Never merge through
   `gh api`. The PR body names its issue (`Closes #N`, or
   `Closes alextio/my-homelab#N` for an issue tracked in the homelab).

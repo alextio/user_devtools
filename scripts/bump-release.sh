@@ -3,7 +3,7 @@
 #   scripts/bump-release.sh helm 3.22.1
 #   scripts/bump-release.sh nodejs 0.40.3 nodejs_nvm
 #
-# Sets <prefix>_version in roles/<role>/defaults/main.yml (when a version is
+# Sets <prefix>_version in <collection>/roles/<role>/defaults/main.yml (when a version is
 # given), then fills in every entry of <prefix>_sha256: for each platform key
 # it works out the download URL with the role's own vars/main.yml
 # (<prefix>_url, with <prefix>_target set to the key), downloads the file and
@@ -16,8 +16,11 @@ die() { echo "bump-release: $*" >&2; exit 1; }
 
 [[ $# -ge 1 && $# -le 3 ]] || die "usage: $0 <role> [<version>] [<prefix>]"
 role=$1 version=${2:-} prefix=${3:-$1}
-defaults=roles/$role/defaults/main.yml
-vars=roles/$role/vars/main.yml
+# Role names are unique across the collections in ansible_collections/alextio.
+dirs=(ansible_collections/alextio/*/roles/"$role")
+[[ ${#dirs[@]} -eq 1 ]] || die "role $role is in ${#dirs[@]} collections: ${dirs[*]}"
+defaults=${dirs[0]}/defaults/main.yml
+vars=${dirs[0]}/vars/main.yml
 [[ -f $defaults && -f $vars ]] || die "no $defaults or $vars"
 grep -q "^${prefix}_sha256:" "$defaults" || die "$defaults has no ${prefix}_sha256"
 
