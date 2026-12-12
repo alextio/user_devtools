@@ -17,7 +17,7 @@ lint:
     yamllint --strict .
     ansible-lint
 
-# Test a role in Docker (CI runs every scenario): just molecule user_devtools pnpm
+# Test a role in Docker: just molecule user_devtools pnpm
 molecule collection role scenario="default":
     cd {{collections}}/{{collection}}/roles/{{role}} && molecule -c {{justfile_directory()}}/molecule/base.yml test -s {{scenario}}
 
